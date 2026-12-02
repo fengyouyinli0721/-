@@ -1,0 +1,50 @@
+# ============================================================================
+# dsh-github-autopush —— 自动 Git / GitHub 代码上传插件（bundle patch）
+# ============================================================================
+#
+# 【功能概述】
+#   1. 为 DSH AI Agent 注册 4 个原生工具：
+#      - github_repo_status : 检查项目 Git 状态、分支、远程与认证就绪度
+#      - github_autopush    : 安全扫描 + 智能 Commit + 自动提交推送（支持 dryRun 预演）
+#      - github_create_repo : 调用 GitHub API 自动新建仓库并绑定 origin
+#      - github_push_history: 查询最近由 AI 或界面触发的上传记录
+#   2. 在 DSH Web GUI 提供可视化「GitHub 自动上传」抽屉面板（Alt+G 快捷开关）
+#      与同源 HTTP + SSE 实时进度接口。
+#   3. 内置防误传保护：自动扫描 API Key / 私钥 / Token、拦截超大文件、自动生成
+#      .gitignore，且绝不把 Token 写入 .git/config 或日志。
+#
+# 【config 说明】
+#   defaultBranch     : 新仓库默认分支名（默认 main）
+#   defaultRemote     : 默认远程名（默认 origin）
+#   defaultVisibility : 自动建仓默认可见性：private | public（默认 private）
+#   autoInit          : 非 Git 目录时是否允许自动 git init（默认 true）
+#   autoGitignore     : 初始化时是否自动补充 .gitignore（默认 true）
+#   secretScan        : 推送前是否执行敏感信息扫描（默认 true）
+#   blockOnSecret     : 扫出敏感信息时是否阻止提交推送（默认 true）
+#   maxFileBytes      : 单文件体积拦截阈值（默认 50MB，GitHub 硬上限 100MB）
+#   autoPullRebase    : 推送前是否默认先 git pull --rebase（默认 false）
+#   commitPrefix      : 可选的 Commit 前缀（例如 "[auto] "）
+#   timeoutMs         : 单条 git 命令超时毫秒数（默认 120000）
+#   tokenEnv          : 读取 GitHub PAT 的环境变量名（默认 GITHUB_TOKEN）
+#   githubApiBase     : GitHub API 地址（默认 https://api.github.com）
+#   roots             : 额外允许在面板快速选择的项目根目录列表
+# ============================================================================
+
+- insert:
+    - id: github-autopush
+      name: dsh-github-autopush
+      config:
+        defaultBranch: main
+        defaultRemote: origin
+        defaultVisibility: private
+        autoInit: true
+        autoGitignore: true
+        secretScan: true
+        blockOnSecret: true
+        maxFileBytes: 52428800
+        autoPullRebase: false
+        commitPrefix: ""
+        timeoutMs: 120000
+        tokenEnv: GITHUB_TOKEN
+        githubApiBase: https://api.github.com
+        roots: []
