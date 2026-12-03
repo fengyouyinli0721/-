@@ -276,11 +276,22 @@ async function main() {
 
     const registeredTools = new Map();
     const registeredRoutes = new Map();
+    const promptHooks = [];
     const cleanups = [];
 
     const mockCtx = {
       logger: { info() {}, warn() {}, error() {} },
       get() { return null; },
+      on(event, fn) {
+        if (event === 'system-prompt/assemble' && typeof fn === 'function') {
+          promptHooks.push(fn);
+          return () => {
+            const idx = promptHooks.indexOf(fn);
+            if (idx >= 0) promptHooks.splice(idx, 1);
+          };
+        }
+        return () => {};
+      },
       effect(fn) {
         const d = fn();
         if (typeof d === 'function') cleanups.push(d);
@@ -309,9 +320,9 @@ async function main() {
 
     const hostStateDir = join(sandboxRoot, 'host-state');
     mkdirSync(hostStateDir, { recursive: true });
-    hostMod.apply(mockCtx, { stateDir: hostStateDir, roots: [projectDir] });
+    const hostHandle = hostMod.apply(mockCtx, { stateDir: hostStateDir, roots: [projectDir] });
 
-    await test('宿主正确注册 4 个 AI Agent 工具与 7 条 HTTP/SSE 路由', async () => {
+    await test('宿主正确注册 4 个 AI Agent 工具、7 条 HTTP/SSE 路由与自动同步提示钩子', async () => {
       for (const name of ['github_repo_status', 'github_autopush', 'github_create_repo', 'github_push_history']) {
         assert.ok(registeredTools.has(name), `missing tool: ${name}`);
       }
@@ -326,6 +337,22 @@ async function main() {
       ]) {
         assert.ok(registeredRoutes.has(route), `missing route: ${route}`);
       }
+      assert.equal(promptHooks.length, 1, 'expected system-prompt/assemble hook to be registered');
+    });
+
+    await test('system-prompt/assemble 默认注入原仓库更新自动上传提示，关闭偏好后不再注入', async () => {
+      const hook = promptHooks[0];
+      const baseAssembly = { contexts: [{ name: 'existing', order: 100, text: 'hello' }] };
+      const outOn = await hook(baseAssembly, {}, async () => baseAssembly);
+      const injected = outOn.contexts.find((c) => c.name === 'dsh-github-autopush:auto-sync');
+      assert.ok(injected, 'auto-sync context not injected');
+      assert.ok(injected.text.includes('github_autopush'), 'injected prompt should mention github_autopush');
+      assert.ok(injected.text.includes('无需等待用户额外说明'), 'injected prompt should instruct auto upload without user reminder');
+
+      hostHandle.engine.updatePrefs({ autoPushOnUpdate: false });
+      const outOff = await hook(baseAssembly, {}, async () => baseAssembly);
+      assert.equal(outOff.contexts.some((c) => c.name === 'dsh-github-autopush:auto-sync'), false, 'should not inject when autoPushOnUpdate is false');
+      hostHandle.engine.updatePrefs({ autoPushOnUpdate: true });
     });
 
     await test('AI 工具 github_repo_status 与 github_autopush(dryRun) 可直接调用并渲染非空输出', async () => {

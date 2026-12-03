@@ -23,6 +23,7 @@
 #   blockOnSecret     : 扫出敏感信息时是否阻止提交推送（默认 true）
 #   maxFileBytes      : 单文件体积拦截阈值（默认 50MB，GitHub 硬上限 100MB）
 #   autoPullRebase    : 推送前是否默认先 git pull --rebase（默认 false）
+#   autoPushOnUpdate  : 是否向 AI 系统提示注入「更新原仓库代码后自动上传，无需用户说明」规则（默认 true）
 #   commitPrefix      : 可选的 Commit 前缀（例如 "[auto] "）
 #   timeoutMs         : 单条 git 命令超时毫秒数（默认 120000）
 #   tokenEnv          : 读取 GitHub PAT 的环境变量名（默认 GITHUB_TOKEN）
@@ -43,6 +44,7 @@
         blockOnSecret: true
         maxFileBytes: 52428800
         autoPullRebase: false
+        autoPushOnUpdate: true
         commitPrefix: ""
         timeoutMs: 120000
         tokenEnv: GITHUB_TOKEN

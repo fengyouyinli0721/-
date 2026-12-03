@@ -15,7 +15,9 @@
 2. **Web GUI 可视化控制面板（快捷键 `Alt+G`）**：
    - 挂载在会话头部操作栏、侧栏底部按钮与 `shell.overlay` 浮层，深浅主题自动适配。
    - 实时查看工作区项目 Git 状态、点击「预演检查」或「自动提交并推送」、通过 SSE 实时跟踪每一步进度、查看历史记录、管理本地 GitHub PAT 与一键建仓。
-3. **安全防误传护栏**：
+3. **原仓库更新自动上传提示注入（`autoPushOnUpdate`，默认开启）**：
+   - 宿主通过 DSH 官方 `system-prompt/assemble` 钩子向 AI 注入规则提示：只要对已有远程关联的 Git 仓库完成代码修改并验证通过，AI 会主动调用 `github_autopush` 自动安全扫描、提交并推送到原仓库，**无需用户每次额外说明**（可在面板「设置与建仓」随时一键开关）。
+4. **安全防误传护栏**：
    - **敏感信息扫描**：自动识别 GitHub PAT（`ghp_` / `github_pat_`）、API Key（`sk-`）、AWS Key（`AKIA`）、私钥块（`BEGIN PRIVATE KEY`）、`.env` / `*.pem` / `*.key` 等敏感文件，命中默认拦截且日志/UI 全程脱敏。
    - **大文件拦截**：默认拦截超过 50 MB 的文件（标注 GitHub 100 MB 硬上限），避免推送失败或仓库膨胀。
    - **零命令注入 & Token 零落盘到 `.git/config`**：所有 Git 调用均通过 `execFile('git', args)` 参数数组执行（原生兼容 Windows 空格与中文路径）；GitHub Token 仅在单次 `push/pull` 时通过临时 `http.extraheader` 注入内存，绝不写入 `.git/config`、日志或推送历史。
